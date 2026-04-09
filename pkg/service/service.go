@@ -35,15 +35,15 @@ func NextDate(now time.Time, dstart string, repeat string) (string, error) {
 		if len(rep) < 2 {
 			return "", errors.New("ivalid format from d interval")
 		}
-		for {
-			date = date.AddDate(0, 0, 1)
-			if AfterDate(date, now) {
-				diff := date.Sub(now)
-				damn := int(diff.Hours() / 24)
 
-				if strconv.Itoa(damn) == rep[1] {
-					break
-				}
+		interval, err := strconv.Atoi(rep[1])
+		if err != nil || interval < 1 || interval > 400 {
+			return "", errors.New("invalid format interval")
+		}
+		for {
+			date = date.AddDate(0, 0, interval)
+			if date.After(now) {
+				break
 			}
 		}
 	case "m":

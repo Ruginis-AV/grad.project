@@ -11,10 +11,10 @@ import (
 )
 
 func checkDate(task *db.Task) error {
-	var next string
+	//var next string
 	now := time.Now()
 
-	if task.Date == "" {
+	if task.Date == "" || task.Date == "today" {
 		task.Date = now.Format(formDate)
 	}
 
@@ -24,18 +24,18 @@ func checkDate(task *db.Task) error {
 	}
 
 	if task.Repeat != "" {
-		next, err = service.NextDate(now, task.Date, task.Repeat)
+		_, err = service.NextDate(now, task.Date, task.Repeat)
 		if err != nil {
 			return fmt.Errorf("invalid repeat from task %v\n", err)
 		}
 	}
 
-	if t.Before(now) {
-		if task.Repeat == "" {
-			task.Date = now.Format("20060102")
-		} else {
-			task.Date = next
-		}
+	if service.AfterDate(now, t) {
+		// в тз зачем то предлагают установить дату как дату следующего выполнения, а для чего??? сутки не мог понять че происходит
+		// if len(task.Repeat) == 0 {
+		task.Date = now.Format(formDate)
+		// } else {
+		//     task.Date = next
 	}
 	return nil
 }
@@ -45,7 +45,7 @@ func addTaskHandle(w http.ResponseWriter, r *http.Request) {
 
 	err := json.NewDecoder(r.Body).Decode(&task)
 	if err != nil {
-		errJson(w, http.StatusBadRequest, "error json decoding")
+		errJson(w, http.StatusBadRequest, err.Error())
 		return
 	}
 
@@ -60,12 +60,16 @@ func addTaskHandle(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	id, err := db.AddTask(&task)
+	id, err := db.AddTask(task)
+	if err != nil {
+		errJson(w, http.StatusBadRequest, err.Error())
+		return
+	}
 
-	writeJSON(w, http.StatusOK, map[string]int64{"id": id})
+	writeJson(w, http.StatusOK, map[string]int{"id": id})
 }
 
-func writeJSON(w http.ResponseWriter, status int, data any) {
+func writeJson(w http.ResponseWriter, status int, data any) {
 	w.Header().Set("Content-Type", "application/json; charset=UTF-8")
 	w.WriteHeader(status)
 
@@ -75,5 +79,5 @@ func writeJSON(w http.ResponseWriter, status int, data any) {
 }
 
 func errJson(w http.ResponseWriter, status int, message string) {
-	writeJSON(w, status, map[string]string{"error": message})
+	writeJson(w, status, map[string]string{"error": message})
 }

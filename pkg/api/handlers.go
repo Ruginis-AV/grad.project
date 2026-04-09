@@ -28,13 +28,20 @@ func (h *Handler) Init(mux *http.ServeMux) {
 	mux.Handle("/js/", http.StripPrefix("/js/", http.FileServer(http.Dir("./web/js"))))
 	mux.Handle("/css/", http.StripPrefix("/css/", http.FileServer(http.Dir("./web/css"))))
 
-	mux.HandleFunc("/", h.MainHandler)
 	mux.HandleFunc("/favicon.ico", h.IconHandler)
 	mux.HandleFunc("/api/task", h.TaskHandler)
+	mux.HandleFunc("/api/tasks", h.ListTasksHandler)
+	mux.HandleFunc("/api/task/done", h.DoneHandler)
+	mux.HandleFunc("/", h.MainHandler)
+
 }
 
 func (h *Handler) MainHandler(w http.ResponseWriter, r *http.Request) {
-	http.ServeFile(w, r, "./web/index.html")
+	path := "./web" + r.URL.Path
+	if r.URL.Path == "/" {
+		path = "./web/index.html"
+	}
+	http.ServeFile(w, r, path)
 }
 
 func (h *Handler) IconHandler(w http.ResponseWriter, r *http.Request) {
@@ -56,11 +63,15 @@ func (h *Handler) NextDayHandler(w http.ResponseWriter, r *http.Request) {
 
 	timeNow, err := time.Parse(formDate, now)
 	if err != nil {
-		http.Error(w, "invalid now date format", http.StatusBadRequest)
+		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 
 	nextDate, err := service.NextDate(timeNow, date, repeat)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
 
 	w.Header().Set("Content-Type", "text/plain")
 
@@ -72,5 +83,20 @@ func (h *Handler) TaskHandler(w http.ResponseWriter, r *http.Request) {
 
 	case http.MethodPost:
 		addTaskHandle(w, r)
+	case http.MethodGet:
+		getTask(w, r)
+	case http.MethodPut:
+		updateTask(w, r)
+	case http.MethodDelete:
+		deleteTask(w, r)
+	default:
+		errJson(w, http.StatusBadRequest, "invalid method")
 	}
+}
+func (h *Handler) ListTasksHandler(w http.ResponseWriter, r *http.Request) {
+	tasksHandler(w, r)
+}
+
+func (h *Handler) DoneHandler(w http.ResponseWriter, r *http.Request) {
+	doneTask(w, r)
 }

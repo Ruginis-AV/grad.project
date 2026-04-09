@@ -17,7 +17,7 @@ func main() {
 	}
 	defer schema.Close()
 
-	srv := server.New(logger, "localhost", 7540)
+	srv := server.New(logger, "0.0.0.0", 7540)
 
 	srv.Start()
 }

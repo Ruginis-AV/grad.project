@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"log"
 	"os"
+	"path/filepath"
 
 	_ "modernc.org/sqlite"
 )
@@ -19,43 +20,49 @@ const schema = `
 	CREATE INDEX repeat_date ON scheduler (date);
 	`
 
-	var (
-		db      *sql.DB
-		install bool
-	)
+var (
+	DB      *sql.DB
+	install bool
+)
 
-func InitDB(dbFile string) (*sql.DB, error) {
+func InitDB(DBFile string) (*sql.DB, error) {
 
-	_, err := os.Stat(dbFile)
+	dir := filepath.Dir(DBFile)
+	if err := os.MkdirAll(dir, 0755); err != nil {
+		log.Printf("Failed to create directory: %v", err)
+		return nil, err
+	}
+
+	_, err := os.Stat(DBFile)
 
 	if err != nil {
 		install = true
 	}
 
-	db, err = sql.Open("sqlite", dbFile)
+	DB, err = sql.Open("sqlite", DBFile)
 	if err != nil {
 		log.Println("database isn't open")
 		return nil, err
 	}
 
 	if install {
-		_, err := db.Exec(schema)
+		_, err := DB.Exec(schema)
 		if err != nil {
 			log.Println("table isn't exec")
-			db.Close()
+			DB.Close()
 			return nil, err
 		}
 	}
-	return db, nil
+	return DB, nil
 }
 
 func GetDB() *sql.DB {
-	return db
+	return DB
 }
 
 func CloseDB() error {
-	if db != nil {
-		return db.Close()
+	if DB != nil {
+		return DB.Close()
 	}
 	return nil
 }
