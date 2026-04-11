@@ -90,7 +90,7 @@ func (h *Handler) TaskHandler(w http.ResponseWriter, r *http.Request) {
 	case http.MethodDelete:
 		deleteTask(w, r)
 	default:
-		errJson(w, http.StatusBadRequest, "invalid method")
+		errJson(w, http.StatusMethodNotAllowed, "invalid method")
 	}
 }
 func (h *Handler) ListTasksHandler(w http.ResponseWriter, r *http.Request) {
